@@ -59,7 +59,9 @@ whatsappLink.target = '_blank';
 whatsappLink.rel = 'noreferrer';
 
 const hero = document.querySelector('.hero');
+const about = document.querySelector('#sobre');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 if (hero && !reduceMotion) {
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let scroll = 0;
@@ -69,6 +71,17 @@ if (hero && !reduceMotion) {
 
   const schedule = () => {
     if (!frame) frame = window.requestAnimationFrame(update);
+  };
+
+  const syncHeroVisibility = () => {
+    const isNowVisible = about
+      ? about.getBoundingClientRect().top > 0
+      : hero.getBoundingClientRect().bottom > 0;
+    if (isNowVisible !== visible) {
+      visible = isNowVisible;
+      hero.classList.toggle('is-idle', !visible);
+      if (visible) schedule();
+    }
   };
 
   const update = () => {
@@ -88,8 +101,11 @@ if (hero && !reduceMotion) {
 
   window.addEventListener('scroll', () => {
     targetScroll = Math.min(window.scrollY, hero.offsetHeight);
+    syncHeroVisibility();
     if (visible) schedule();
   }, { passive: true });
+
+  window.addEventListener('resize', syncHeroVisibility, { passive: true });
 
   if (finePointer) {
     hero.addEventListener('pointermove', event => {
@@ -105,11 +121,27 @@ if (hero && !reduceMotion) {
     });
   }
 
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    hero.classList.toggle('is-idle', !visible);
-    if (visible) schedule();
-  }).observe(hero);
-
+  syncHeroVisibility();
   schedule();
+}
+
+const parallaxShapes = document.querySelectorAll('.visual-shape');
+if (parallaxShapes.length && !reduceMotion) {
+  let shapeFrame = 0;
+  const updateShapes = () => {
+    shapeFrame = 0;
+    const vh = window.innerHeight;
+    parallaxShapes.forEach(shape => {
+      const rect = shape.parentElement.getBoundingClientRect();
+      if (rect.bottom < -100 || rect.top > vh + 100) return;
+      const progress = Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - vh / 2) / vh));
+      shape.style.setProperty('--py', (progress * -24).toFixed(1));
+    });
+  };
+  const scheduleShapes = () => {
+    if (!shapeFrame) shapeFrame = window.requestAnimationFrame(updateShapes);
+  };
+  window.addEventListener('scroll', scheduleShapes, { passive: true });
+  window.addEventListener('resize', scheduleShapes, { passive: true });
+  updateShapes();
 }
