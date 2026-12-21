@@ -49,12 +49,12 @@ contactForm.addEventListener('submit', event => {
   }
   const formData = new FormData(contactForm);
   const message = `Olá! Meu nome é ${formData.get('name')}. Meu e-mail é ${formData.get('email')}.\n\n${formData.get('message')}`;
-  window.open(`https://wa.me/${5571993815504}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   formNote.textContent = 'WhatsApp aberto com sua mensagem. Revise e envie por lá.';
   formNote.classList.remove('form-error');
 });
 
-whatsappLink.href = `https://wa.me/${5571993815504}?text=${encodeURIComponent('Olá! Gostaria de entrar em contato.')}`;
+whatsappLink.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Olá! Gostaria de entrar em contato.')}`;
 whatsappLink.target = '_blank';
 whatsappLink.rel = 'noreferrer';
 
