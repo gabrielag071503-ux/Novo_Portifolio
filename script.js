@@ -61,6 +61,12 @@ whatsappLink.rel = 'noreferrer';
 const hero = document.querySelector('.hero');
 const about = document.querySelector('#sobre');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('a[href="#inicio"]').forEach(link => {
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+});
 
 if (hero && !reduceMotion) {
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
