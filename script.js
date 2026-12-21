@@ -126,22 +126,43 @@ if (hero && !reduceMotion) {
 }
 
 const parallaxShapes = document.querySelectorAll('.visual-shape');
-if (parallaxShapes.length && !reduceMotion) {
-  let shapeFrame = 0;
-  const updateShapes = () => {
-    shapeFrame = 0;
+const stackCards = [...document.querySelectorAll('.project-card')];
+
+if ((parallaxShapes.length || stackCards.length) && !reduceMotion) {
+  let scrollFrame = 0;
+  const updateProjects = () => {
+    scrollFrame = 0;
     const vh = window.innerHeight;
+
     parallaxShapes.forEach(shape => {
       const rect = shape.parentElement.getBoundingClientRect();
       if (rect.bottom < -100 || rect.top > vh + 100) return;
       const progress = Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - vh / 2) / vh));
       shape.style.setProperty('--py', (progress * -24).toFixed(1));
     });
+
+    const activeStack = vh >= 660;
+    stackCards.forEach((card, i) => {
+      if (!activeStack) {
+        card.style.setProperty('--stack-scale', '1');
+        card.style.setProperty('--stack-dim', '1');
+        return;
+      }
+      let depth = 0;
+      for (let j = i + 1; j < stackCards.length; j++) {
+        const dist = stackCards[j].getBoundingClientRect().top - card.getBoundingClientRect().top;
+        depth += Math.max(0, Math.min(1, 1 - (dist - 24) / Math.max(card.offsetHeight, 1)));
+      }
+      card.style.setProperty('--stack-scale', (1 - depth * 0.045).toFixed(3));
+      card.style.setProperty('--stack-dim', (1 - depth * 0.25).toFixed(3));
+    });
   };
-  const scheduleShapes = () => {
-    if (!shapeFrame) shapeFrame = window.requestAnimationFrame(updateShapes);
+
+  const scheduleProjects = () => {
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateProjects);
   };
-  window.addEventListener('scroll', scheduleShapes, { passive: true });
-  window.addEventListener('resize', scheduleShapes, { passive: true });
-  updateShapes();
+
+  window.addEventListener('scroll', scheduleProjects, { passive: true });
+  window.addEventListener('resize', scheduleProjects, { passive: true });
+  updateProjects();
 }
