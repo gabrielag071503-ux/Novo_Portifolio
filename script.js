@@ -54,7 +54,7 @@ contactForm.addEventListener('submit', event => {
   formNote.classList.remove('form-error');
 });
 
-whatsappLink.href = `https://wa.me/${5571993815504}`;
+whatsappLink.href = `https://wa.me/${5571993815504}?text=${encodeURIComponent('Olá! Gostaria de entrar em contato.')}`;
 whatsappLink.target = '_blank';
 whatsappLink.rel = 'noreferrer';
 
