@@ -35,7 +35,7 @@ if (glow && finePointer) {
 }
 
 document.querySelector('#year').textContent = new Date().getFullYear();
-const whatsappNumber = '55DDDNUMERO';
+const whatsappNumber = '5571993815504';
 const contactForm = document.querySelector('#contact-form');
 const formNote = document.querySelector('#form-note');
 const whatsappLink = document.querySelector('.whatsapp-link');
