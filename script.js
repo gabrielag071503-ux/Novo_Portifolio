@@ -36,7 +36,7 @@ if (glow && finePointer) {
 
 // Ano e formulário WhatsApp
 $('#year').textContent = new Date().getFullYear();
-const whatsappNumber = '55DDDNUMERO';
+const whatsappNumber = '5571993815504';
 const contactForm = $('#contact-form'), formNote = $('#form-note'), whatsappLink = $('.whatsapp-link');
 const sentGroup = $('#sent-group'), sentText = $('#sent-text'), chatBody = $('.chat-body');
 
