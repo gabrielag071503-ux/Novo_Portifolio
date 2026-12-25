@@ -35,7 +35,7 @@ if (glow && finePointer) {
 }
 
 document.querySelector('#year').textContent = new Date().getFullYear();
-const whatsappNumber = '55DDDNUMERO';
+const whatsappNumber = '5571993815504';
 const contactForm = document.querySelector('#contact-form');
 const formNote = document.querySelector('#form-note');
 const whatsappLink = document.querySelector('.whatsapp-link');
@@ -59,7 +59,16 @@ whatsappLink.target = '_blank';
 whatsappLink.rel = 'noreferrer';
 
 const hero = document.querySelector('.hero');
+const about = document.querySelector('#sobre');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+document.querySelectorAll('a[href="#inicio"]').forEach(link => {
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+});
+
 if (hero && !reduceMotion) {
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let scroll = 0;
@@ -69,6 +78,17 @@ if (hero && !reduceMotion) {
 
   const schedule = () => {
     if (!frame) frame = window.requestAnimationFrame(update);
+  };
+
+  const syncHeroVisibility = () => {
+    const isNowVisible = about
+      ? about.getBoundingClientRect().top > 0
+      : hero.getBoundingClientRect().bottom > 0;
+    if (isNowVisible !== visible) {
+      visible = isNowVisible;
+      hero.classList.toggle('is-idle', !visible);
+      if (visible) schedule();
+    }
   };
 
   const update = () => {
@@ -88,8 +108,11 @@ if (hero && !reduceMotion) {
 
   window.addEventListener('scroll', () => {
     targetScroll = Math.min(window.scrollY, hero.offsetHeight);
+    syncHeroVisibility();
     if (visible) schedule();
   }, { passive: true });
+
+  window.addEventListener('resize', syncHeroVisibility, { passive: true });
 
   if (finePointer) {
     hero.addEventListener('pointermove', event => {
@@ -105,13 +128,54 @@ if (hero && !reduceMotion) {
     });
   }
 
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    hero.classList.toggle('is-idle', !visible);
-    if (visible) schedule();
-  }).observe(hero);
-
+  syncHeroVisibility();
   schedule();
+}
+
+const parallaxShapes = document.querySelectorAll('.visual-shape');
+const stackCards = [...document.querySelectorAll('.project-card')];
+
+if ((parallaxShapes.length || stackCards.length) && !reduceMotion) {
+  let scrollFrame = 0;
+
+  const updateProjects = () => {
+    scrollFrame = 0;
+    const vh = window.innerHeight;
+
+    parallaxShapes.forEach(shape => {
+      const rect = shape.parentElement.getBoundingClientRect();
+      if (rect.bottom < -100 || rect.top > vh + 100) return;
+      const progress = Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - vh / 2) / vh));
+      shape.style.setProperty('--py', (progress * -24).toFixed(1));
+    });
+
+    const activeStack = vh >= 660;
+    const step = window.innerWidth <= 800 ? 16 : 24;
+    stackCards.forEach((card, i) => {
+      if (!activeStack) {
+        card.style.setProperty('--stack-scale', '1');
+        card.style.setProperty('--stack-dim', '1');
+        return;
+      }
+      let depth = 0;
+      const cardTop = card.getBoundingClientRect().top;
+      const span = Math.max(card.offsetHeight, 1);
+      for (let j = i + 1; j < stackCards.length; j++) {
+        const dist = stackCards[j].getBoundingClientRect().top - cardTop;
+        depth += Math.max(0, Math.min(1, 1 - (dist - step) / span));
+      }
+      card.style.setProperty('--stack-scale', (1 - depth * 0.045).toFixed(3));
+      card.style.setProperty('--stack-dim', (1 - depth * 0.25).toFixed(3));
+    });
+  };
+
+  const scheduleProjects = () => {
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateProjects);
+  };
+
+  window.addEventListener('scroll', scheduleProjects, { passive: true });
+  window.addEventListener('resize', scheduleProjects, { passive: true });
+  updateProjects();
 }
 
 const root = document.documentElement;
@@ -225,6 +289,7 @@ if (hud) {
   const visitedAreas = new Set();
   let toastTimer = 0;
   let hudFrame = 0;
+  let activeIndex = -1;
 
   const pad = value => String(value).padStart(2, '0');
 
@@ -236,6 +301,30 @@ if (hud) {
   updateClock();
   window.setInterval(updateClock, 1000);
 
+  const syncArea = ratio => {
+    if (!areas.length) return;
+    const probe = window.innerHeight * 0.45;
+    let index = ratio >= 0.995 ? areas.length - 1 : 0;
+    if (index === 0) {
+      for (let i = areas.length - 1; i >= 0; i--) {
+        if (areas[i].getBoundingClientRect().top <= probe) {
+          index = i;
+          break;
+        }
+      }
+    }
+    if (index === activeIndex) return;
+    activeIndex = index;
+    const name = areas[index].dataset.area;
+    mapNumber.textContent = pad(index + 1);
+    if (index === 0 || visitedAreas.has(name) || !hudLive) return;
+    visitedAreas.add(name);
+    toastName.textContent = name;
+    toast.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3600);
+  };
+
   const updateHud = () => {
     hudFrame = 0;
     const range = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
@@ -243,6 +332,7 @@ if (hud) {
     const overlap = footer ? window.innerHeight - footer.getBoundingClientRect().top : 0;
     hud.style.setProperty('--p', (ratio * 100).toFixed(1));
     hud.style.setProperty('--lift', Math.max(overlap, 0).toFixed(0));
+    syncArea(ratio);
   };
 
   const queueHud = () => {
@@ -252,21 +342,4 @@ if (hud) {
   window.addEventListener('scroll', queueHud, { passive: true });
   window.addEventListener('resize', queueHud);
   updateHud();
-
-  const areaObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const index = areas.indexOf(entry.target);
-      const name = entry.target.dataset.area;
-      mapNumber.textContent = pad(index + 1);
-      if (index === 0 || visitedAreas.has(name) || !hudLive) return;
-      visitedAreas.add(name);
-      toastName.textContent = name;
-      toast.classList.add('is-visible');
-      window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3600);
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-
-  areas.forEach(area => areaObserver.observe(area));
 }
