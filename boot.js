@@ -1,5 +1,8 @@
 (function () {
   var root = document.documentElement;
+  try {
+    if (window.localStorage.getItem('gb-time') === 'night') root.setAttribute('data-time', 'night');
+  } catch (error) {}
   var forced = new URLSearchParams(window.location.search).has('loading');
   var seen = false;
   try {
