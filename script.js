@@ -70,7 +70,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 if (hero && !reduceMotion) {
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let scroll = 0;
-  let targetScroll = Math.min(window.scrollY, hero.offsetHeight);
+  const scrollCap = () => hero.offsetHeight * 0.28;
+  let targetScroll = Math.min(window.scrollY, scrollCap());
   let visible = true;
   let frame = 0;
 
@@ -93,10 +94,27 @@ if (hero && !reduceMotion) {
     if (!settled && visible) schedule();
   };
 
+  const pin = () => {
+    hero.style.setProperty('--hero-top', `${Math.min(0, window.innerHeight - hero.offsetHeight)}px`);
+  };
+
+  const cover = () => {
+    hero.style.setProperty('--cover', Math.min(Math.max(window.scrollY / hero.offsetHeight, 0), 1).toFixed(3));
+  };
+
   window.addEventListener('scroll', () => {
-    targetScroll = Math.min(window.scrollY, hero.offsetHeight);
+    targetScroll = Math.min(window.scrollY, scrollCap());
+    cover();
     if (visible) schedule();
   }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    pin();
+    cover();
+  });
+
+  pin();
+  cover();
 
   if (finePointer) {
     hero.addEventListener('pointermove', event => {
@@ -265,6 +283,11 @@ if (hud) {
     const overlap = footer ? window.innerHeight - footer.getBoundingClientRect().top : 0;
     hud.style.setProperty('--p', (ratio * 100).toFixed(1));
     hud.style.setProperty('--lift', Math.max(overlap, 0).toFixed(0));
+    let current = 0;
+    areas.forEach((area, index) => {
+      if (index > 0 && area.getBoundingClientRect().top <= window.innerHeight * 0.5) current = index;
+    });
+    mapNumber.textContent = pad(current + 1);
   };
 
   const queueHud = () => {
@@ -280,7 +303,6 @@ if (hud) {
       if (!entry.isIntersecting) return;
       const index = areas.indexOf(entry.target);
       const name = entry.target.dataset.area;
-      mapNumber.textContent = pad(index + 1);
       if (index === 0 || visitedAreas.has(name) || !hudLive) return;
       visitedAreas.add(name);
       toastName.textContent = name;
